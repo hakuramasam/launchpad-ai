@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import { Check, X, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
 
 interface Trend {
   id: string;
@@ -30,11 +31,7 @@ export default function TrendIntelligence() {
   const [trends, setTrends] = useState<Trend[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchTrends();
-  }, []);
-
-  const fetchTrends = async () => {
+  const fetchTrends = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from("trends")
@@ -45,7 +42,17 @@ export default function TrendIntelligence() {
       setTrends(data);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchTrends();
+  }, [fetchTrends]);
+
+  // Real-time subscription
+  useRealtimeSubscription<Trend>({
+    table: "trends",
+    onChange: fetchTrends,
+  });
 
   const updateTrendStatus = async (id: string, newStatus: "approved" | "blocked") => {
     const { error } = await supabase
@@ -59,7 +66,6 @@ export default function TrendIntelligence() {
     }
 
     toast.success(`Trend ${newStatus === "approved" ? "approved for launch" : "blocked"}`);
-    fetchTrends();
   };
 
   const getScoreClass = (score: number) => {
@@ -89,10 +95,13 @@ export default function TrendIntelligence() {
             <h1 className="text-2xl font-bold">Trend Intelligence</h1>
             <p className="text-muted-foreground">AI-detected social trends ready for evaluation</p>
           </div>
-          <Button onClick={fetchTrends} variant="secondary">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-primary animate-pulse">● LIVE UPDATES</span>
+            <Button onClick={fetchTrends} variant="secondary">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh
+            </Button>
+          </div>
         </div>
 
         <div className="glow-card overflow-hidden">

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { TrendingUp, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { useRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
 
 interface Trend {
   id: string;
@@ -19,11 +20,7 @@ interface Trend {
 export function RecentTrends() {
   const [trends, setTrends] = useState<Trend[]>([]);
 
-  useEffect(() => {
-    fetchTrends();
-  }, []);
-
-  const fetchTrends = async () => {
+  const fetchTrends = useCallback(async () => {
     const { data, error } = await supabase
       .from("trends")
       .select("*")
@@ -33,7 +30,17 @@ export function RecentTrends() {
     if (data && !error) {
       setTrends(data);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchTrends();
+  }, [fetchTrends]);
+
+  // Real-time subscription
+  useRealtimeSubscription<Trend>({
+    table: "trends",
+    onChange: fetchTrends,
+  });
 
   const getScoreClass = (score: number) => {
     if (score >= 80) return "score-high";
@@ -61,11 +68,14 @@ export function RecentTrends() {
           <TrendingUp className="h-5 w-5 text-primary" />
           Recent Trends
         </h3>
-        <Link to="/trends">
-          <Button variant="ghost" size="sm" className="text-primary hover:text-primary">
-            View All <ArrowRight className="ml-1 h-4 w-4" />
-          </Button>
-        </Link>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-primary animate-pulse">● LIVE</span>
+          <Link to="/trends">
+            <Button variant="ghost" size="sm" className="text-primary hover:text-primary">
+              View All <ArrowRight className="ml-1 h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="space-y-3">

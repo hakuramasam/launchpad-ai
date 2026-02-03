@@ -1,8 +1,11 @@
-import { Bell, Search, Power, Pause, AlertTriangle } from "lucide-react";
+import { Bell, Search, Power, Pause, AlertTriangle, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 interface HeaderProps {
   systemStatus: string;
@@ -10,6 +13,9 @@ interface HeaderProps {
 }
 
 export function Header({ systemStatus, onStatusChange }: HeaderProps) {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
   const statusConfig = {
     running: { color: "bg-success", label: "Running", icon: Power },
     paused: { color: "bg-warning", label: "Paused", icon: Pause },
@@ -18,6 +24,12 @@ export function Header({ systemStatus, onStatusChange }: HeaderProps) {
 
   const currentStatus = statusConfig[systemStatus as keyof typeof statusConfig] || statusConfig.paused;
   const StatusIcon = currentStatus.icon;
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success("Signed out successfully");
+    navigate("/login");
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 backdrop-blur-sm px-6">
@@ -79,6 +91,21 @@ export function Header({ systemStatus, onStatusChange }: HeaderProps) {
             3
           </Badge>
         </Button>
+
+        {/* User & Logout */}
+        <div className="flex items-center gap-3 pl-3 border-l border-border">
+          <span className="text-sm text-muted-foreground truncate max-w-32">
+            {user?.email}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleSignOut}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </header>
   );
