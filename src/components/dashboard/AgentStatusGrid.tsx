@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Bot, Activity, Shield, Brain, Hammer, Megaphone, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { useRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
 
 interface Agent {
   id: string;
@@ -22,11 +23,7 @@ const agentIcons: Record<string, typeof Bot> = {
 export function AgentStatusGrid() {
   const [agents, setAgents] = useState<Agent[]>([]);
 
-  useEffect(() => {
-    fetchAgents();
-  }, []);
-
-  const fetchAgents = async () => {
+  const fetchAgents = useCallback(async () => {
     const { data, error } = await supabase
       .from("agent_states")
       .select("*")
@@ -35,11 +32,24 @@ export function AgentStatusGrid() {
     if (data && !error) {
       setAgents(data);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchAgents();
+  }, [fetchAgents]);
+
+  // Real-time subscription
+  useRealtimeSubscription<Agent>({
+    table: "agent_states",
+    onChange: fetchAgents,
+  });
 
   return (
     <div className="glow-card p-5">
-      <h3 className="text-lg font-semibold mb-4">Agent Status</h3>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold">Agent Status</h3>
+        <span className="text-xs text-primary animate-pulse">● LIVE</span>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         {agents.map((agent) => {
           const Icon = agentIcons[agent.agent_name] || Bot;
