@@ -123,15 +123,23 @@ export default function Login() {
             </Button>
           </form>
 
-          {/* Toggle */}
-          <div className="mt-6 text-center">
+          {/* Toggle & Forgot Password */}
+          <div className="mt-6 text-center space-y-2">
             <button
               type="button"
               onClick={() => setIsLogin(!isLogin)}
-              className="text-sm text-muted-foreground hover:text-primary transition-colors"
+              className="text-sm text-muted-foreground hover:text-primary transition-colors block w-full"
             >
               {isLogin ? "Need access? Request credentials" : "Already have access? Sign in"}
             </button>
+            {isLogin && (
+              <a
+                href="/forgot-password"
+                className="text-sm text-muted-foreground hover:text-primary transition-colors block"
+              >
+                Forgot password?
+              </a>
+            )}
           </div>
         </div>
 
