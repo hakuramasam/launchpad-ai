@@ -7,7 +7,8 @@ import {
   Bot, 
   Image, 
   Settings,
-  Zap
+  Zap,
+  User
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ const navItems = [
   { icon: History, label: "History & Learning", href: "/history" },
   { icon: Bot, label: "Agent Control", href: "/agents" },
   { icon: Image, label: "Media Gallery", href: "/media" },
+  { icon: User, label: "Profile", href: "/profile" },
   { icon: Settings, label: "Settings", href: "/settings" },
 ];
 
