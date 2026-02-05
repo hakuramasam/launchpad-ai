@@ -10,11 +10,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Check, X, RefreshCw } from "lucide-react";
+import { Check, X, RefreshCw, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useRealtimeSubscription } from "@/hooks/useRealtimeSubscription";
+import { useUserRole } from "@/hooks/useUserRole";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface Trend {
   id: string;
@@ -30,7 +32,7 @@ interface Trend {
 export default function TrendIntelligence() {
   const [trends, setTrends] = useState<Trend[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const { isAdmin, loading: roleLoading } = useUserRole();
   const fetchTrends = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -55,6 +57,11 @@ export default function TrendIntelligence() {
   });
 
   const updateTrendStatus = async (id: string, newStatus: "approved" | "blocked") => {
+    if (!isAdmin) {
+      toast.error("Admin access required to modify trends");
+      return;
+    }
+    
     const { error } = await supabase
       .from("trends")
       .update({ status: newStatus, updated_at: new Date().toISOString() })
@@ -103,6 +110,15 @@ export default function TrendIntelligence() {
             </Button>
           </div>
         </div>
+
+        {!roleLoading && !isAdmin && (
+          <Alert className="border-warning/50 bg-warning/10">
+            <Shield className="h-4 w-4 text-warning" />
+            <AlertDescription className="text-warning">
+              View only mode - Admin access required to approve or block trends.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="glow-card overflow-hidden">
           <Table>
@@ -153,7 +169,7 @@ export default function TrendIntelligence() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    {trend.status === "detected" && (
+                    {trend.status === "detected" && isAdmin && (
                       <div className="flex items-center justify-end gap-2">
                         <Button
                           size="sm"
